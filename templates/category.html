@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_row %}
+{% block title %}{{ label }} · Career Factum{% endblock %}
+{% block content %}
+<h1>{{ label }}</h1>
+
+<form method="get" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+  <input type="search" name="q" value="{{ q }}" placeholder="Filter by title" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid #e5e7eb;border-radius:6px">
+  <select name="state" style="padding:8px;border:1px solid #e5e7eb;border-radius:6px">
+    <option value="open" {% if state=='open' %}selected{% endif %}>Open and undated</option>
+    <option value="closing" {% if state=='closing' %}selected{% endif %}>Closing in 7 days</option>
+    <option value="expired" {% if state=='expired' %}selected{% endif %}>Expired</option>
+    <option value="all" {% if state=='all' %}selected{% endif %}>All</option>
+  </select>
+  <button class="btn" type="submit">Apply</button>
+</form>
+
+<p class="meta">{{ total }} result{{ '' if total == 1 else 's' }}</p>
+
+<div class="card">
+  {% for p in rows %}{{ post_row(p) }}{% else %}<p class="meta">No posts match these filters.</p>{% endfor %}
+</div>
+
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a href="?page={{ page-1 }}&q={{ q }}&state={{ state }}">← Previous</a>{% endif %}
+  <span class="meta">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="?page={{ page+1 }}&q={{ q }}&state={{ state }}">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

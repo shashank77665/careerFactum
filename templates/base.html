@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Career Factum{% endblock %}</title>
+<style>
+  :root { --ink:#1d2430; --muted:#6b7280; --line:#e5e7eb; --bg:#f7f8fa; --accent:#0f5ea8;
+          --open:#16794c; --closing:#b45309; --expired:#9ca3af; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  header { background:#fff; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 16px; }
+  .bar { display:flex; align-items:center; gap:16px; padding:14px 0; flex-wrap:wrap; }
+  .brand { font-weight:600; font-size:20px; color:var(--ink); letter-spacing:-0.01em; }
+  .brand span { color:var(--accent); }
+  .bar form { flex:1; display:flex; min-width:220px; max-width:620px; }
+  .bar input[type=search] { flex:1; padding:10px 18px; border:1px solid var(--line); border-radius:999px 0 0 999px; font:inherit; outline:none; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .bar input[type=search]:focus { box-shadow:0 1px 6px rgba(15,94,168,.25); border-color:#c7d7ea; }
+  .bar button { padding:10px 18px; border:1px solid var(--line); background:#f8f9fa; color:var(--ink); border-radius:0 999px 999px 0; cursor:pointer; font:inherit; font-size:14px; }
+  .bar button:hover { box-shadow:0 1px 2px rgba(0,0,0,.1); border-color:#dadce0; }
+  .bar .admin { margin-left:auto; font-size:14px; }
+  nav.cats { border-top:1px solid var(--line); overflow-x:auto; white-space:nowrap; }
+  nav.cats a { display:inline-block; padding:12px 14px; color:var(--muted); font-size:14px; }
+  nav.cats a.on, nav.cats a:hover { color:var(--accent); border-bottom:2px solid var(--accent); text-decoration:none; }
+  .hero { text-align:center; padding:56px 0 28px; }
+  .hero h1 { font-size:44px; font-weight:500; letter-spacing:-0.02em; margin:0 0 6px; }
+  .hero h1 .c0 { color:#4285f4; } .hero h1 .c1 { color:#ea4335; }
+  .hero h1 .c2 { color:#fbbc05; } .hero h1 .c3 { color:#34a853; }
+  .hero .tag { color:var(--muted); margin:0 0 26px; }
+  .hero form { display:flex; max-width:620px; margin:0 auto; }
+  .hero input[type=search] { flex:1; padding:14px 22px; border:1px solid var(--line); border-radius:999px 0 0 999px; font:inherit; font-size:16px; outline:none; box-shadow:0 1px 6px rgba(32,33,36,.15); }
+  .hero button { padding:14px 22px; border:1px solid var(--line); background:#f8f9fa; border-radius:0 999px 999px 0; cursor:pointer; font:inherit; }
+  .hero .quick { margin-top:22px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .hero .quick a { padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); font-size:14px; }
+  .hero .quick a:hover { box-shadow:0 1px 3px rgba(0,0,0,.12); text-decoration:none; }
+  main { padding:20px 0 40px; }
+  h1 { font-size:22px; margin:4px 0 12px; }
+  h2 { font-size:17px; margin:0; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px 16px; margin-bottom:12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; }
+  .row { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .meta { color:var(--muted); font-size:13px; }
+  .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; white-space:nowrap; border:1px solid currentColor; }
+  .b-open { color:var(--open); } .b-closing { color:var(--closing); font-weight:600; }
+  .b-expired { color:var(--expired); } .b-none { color:var(--muted); }
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 16px; }
+  .tabs a { padding:6px 12px; border:1px solid var(--line); border-radius:999px; color:var(--ink); background:#fff; font-size:13px; }
+  .tabs a.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .pager { display:flex; gap:12px; align-items:center; margin-top:16px; }
+  .notice { background:#fff7e6; border:1px solid #f5d08a; padding:10px 12px; border-radius:6px; font-size:13px; color:#6b4f12; margin-bottom:16px; }
+  .flash { background:#eef6ff; border:1px solid #bfd9f5; padding:8px 12px; border-radius:6px; margin-bottom:12px; }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; }
+  label { display:block; font-size:13px; color:var(--muted); margin-top:12px; }
+  input[type=text], input[type=password], input[type=url], input[type=date], select, textarea {
+    width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+  textarea { min-height:90px; }
+  .btn { display:inline-block; padding:8px 14px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; font:inherit; }
+  .btn.ghost { background:#fff; color:var(--accent); }
+  .btn.warn { background:#fff; color:#b42318; border-color:#b42318; }
+  footer { color:var(--muted); font-size:12px; padding:20px 0 40px; text-align:center; }
+  @media (max-width:600px) { .row { flex-direction:column; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="{{ url_for('home') }}">Career <span>Factum</span></a>
+      <form action="{{ url_for('search') }}" method="get">
+        <input type="search" name="q" placeholder="Search jobs, exams, admit cards…" value="{{ request.args.get('q','') }}">
+        <button type="submit">Search</button>
+      </form>
+      <a class="meta admin" href="{{ url_for('admin_list') }}">Admin</a>
+    </div>
+    <nav class="cats">
+      {% for slug, label in categories.items() %}
+        <a href="{{ url_for('category', slug=slug) }}" class="{{ 'on' if request.view_args.get('slug') == slug }}">{{ label }}</a>
+      {% endfor %}
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap">
+  Information is aggregated for reference. Always confirm dates and apply only on the official recruiting body's website.
+</footer>
+</body>
+</html>

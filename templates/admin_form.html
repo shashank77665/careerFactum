@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if p else 'New' }} post · Career Factum{% endblock %}
+{% block content %}
+<h1>{{ 'Edit post' if p else 'New post' }}</h1>
+{% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
+{% set v = form if form is not none else p %}
+<form method="post" class="card" style="max-width:720px">
+  <label>Title</label>
+  <input type="text" name="title" required value="{{ v['title'] if v else '' }}">
+
+  <label>Category</label>
+  <select name="category" required>
+    {% for slug, label in categories.items() %}
+      <option value="{{ slug }}" {% if v and v['category']==slug %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+
+  <label>Last date (use the picker, or type it in the next field)</label>
+  <input type="date" name="last_date" value="{{ p['last_date'] if p and p['last_date'] else '' }}">
+
+  <label>Last date as written in the notice (optional, e.g. "District Wise")</label>
+  <input type="text" name="last_date_raw" value="{{ v['last_date_raw'] if v and v['last_date_raw'] else '' }}">
+
+  <label>Summary</label>
+  <textarea name="summary">{{ v['summary'] if v and v['summary'] else '' }}</textarea>
+
+  <label>Official notice URL</label>
+  <input type="url" name="source_url" value="{{ v['source_url'] if v and v['source_url'] else '' }}">
+
+  <label style="display:flex;gap:8px;align-items:center;margin-top:16px">
+    <input type="checkbox" name="published" style="width:auto" {% if not p or p['published'] %}checked{% endif %}> Published
+  </label>
+
+  <p style="margin-top:16px"><button class="btn" type="submit">Save</button>
+  <a class="meta" href="{{ url_for('admin_list') }}" style="margin-left:12px">Back to list</a></p>
+</form>
+{% endblock %}

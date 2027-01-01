@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import deadline_badge %}
+{% block title %}{{ p['title'] }} · Career Factum{% endblock %}
+{% block content %}
+<p class="meta"><a href="{{ url_for('category', slug=p['category']) }}">{{ categories[p['category']] }}</a></p>
+<h1>{{ p['title'] }}</h1>
+<div class="card">
+  <p>{{ deadline_badge(p['last_date'], p['last_date_raw']) }}</p>
+  {% if p['summary'] %}<p>{{ p['summary'] }}</p>{% endif %}
+</div>
+
+{% if details and details.fields %}
+<div class="card" style="padding:0; overflow:hidden">
+  <table>
+  {% for key, val in details.fields.items() %}
+    {% if key != 'Name Of Post' %}
+    <tr>
+      <th style="width:32%">{{ key }}</th>
+      <td>
+        {% if val is string %}{{ val }}
+        {% else %}<ul style="margin:0; padding-left:18px">{% for item in val %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+      </td>
+    </tr>
+    {% endif %}
+  {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if details and details.links %}
+<div class="card">
+  <strong>Useful links</strong>
+  <ul style="margin:8px 0 0; padding-left:18px">
+  {% for l in details.links %}
+    <li><a href="{{ l.url }}" target="_blank" rel="noopener nofollow">{{ l.label or l.url }}</a></li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if not details or (not details.fields and not details.links) %}
+<div class="card"><p class="meta">Full details have not been loaded for this post yet.</p></div>
+{% endif %}
+
+{% if p['source_url'] %}
+<p><a class="btn" href="{{ p['source_url'] }}" target="_blank" rel="noopener nofollow">View original notice</a></p>
+{% endif %}
+<p class="meta">Added {{ p['created_at'][:10] }}</p>
+<div class="notice">Verify dates, fees and eligibility on the official notice before applying.</div>
+{% endblock %}

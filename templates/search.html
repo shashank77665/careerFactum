@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_row %}
+{% block title %}Search · Career Factum{% endblock %}
+{% block content %}
+<h1>{% if q %}Results for “{{ q }}”{% else %}Search{% endif %}</h1>
+{% if q %}
+  <p class="meta">{{ rows|length }} shown{{ ' (first 100)' if rows|length == 100 }}</p>
+  <div class="card">
+    {% for p in rows %}{{ post_row(p) }}{% else %}<p class="meta">Nothing matched.</p>{% endfor %}
+  </div>
+{% else %}
+  <p class="meta">Type a keyword above, for example “SSC”, “admit card” or “UP Police”.</p>
+{% endif %}
+{% endblock %}

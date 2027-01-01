@@ -1,0 +1,21 @@
+{% macro deadline_badge(iso, raw) %}
+  {% set state = iso|deadline_state %}
+  {% if state == 'closing' %}
+    <span class="badge b-closing">Closing soon · {{ iso|pretty_date }}</span>
+  {% elif state == 'open' %}
+    <span class="badge b-open">Last date {{ iso|pretty_date }}</span>
+  {% elif state == 'expired' %}
+    <span class="badge b-expired">Closed {{ iso|pretty_date }}</span>
+  {% elif raw %}
+    <span class="badge b-none">{{ raw }}</span>
+  {% endif %}
+{% endmacro %}
+
+{% macro post_row(p) %}
+  <div class="row">
+    <div>
+      <a href="{{ url_for('post_detail', post_id=p['id']) }}">{{ p['title'] }}</a>
+    </div>
+    <div>{{ deadline_badge(p['last_date'], p['last_date_raw']) }}</div>
+  </div>
+{% endmacro %}
