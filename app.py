@@ -17,7 +17,9 @@ PER_PAGE = 25
 
 @app.context_processor
 def inject_globals():
-    return {"categories": db.CATEGORIES, "now_year": datetime.now().year}
+    return {"categories": db.CATEGORIES, "now_year": datetime.now().year,
+            "edu_buttons": [("10th", "10th pass"), ("12th", "12th pass"),
+                            ("graduate", "Graduation & above")]}
 
 
 @app.template_filter("pretty_date")
@@ -55,6 +57,30 @@ def login_required(fn):
 def home():
     return render_template("home.html", sections=db.home_sections(),
                            closing=db.closing_soon())
+
+
+EDU_BUTTONS = [("10th", "10th pass"), ("12th", "12th pass"), ("graduate", "Graduation & above")]
+
+
+@app.route("/find")
+def find():
+    # age_groups are the keys of db.AGE_GROUPS; validated below.
+    """Vacancies by education (and optionally age group): the home page buttons land here."""
+    edu = request.args.get("edu", "")
+    age = request.args.get("age", "")
+    if edu not in db.EDU_LABELS:
+        edu = ""
+    if age not in db.AGE_GROUPS:
+        age = ""
+    state = request.args.get("state", "open")
+    page = max(1, request.args.get("page", 1, type=int))
+    rows, total = db.list_posts(state=state, page=page, per_page=PER_PAGE,
+                                edu=edu or None,
+                                age=db.AGE_GROUPS[age] if age else None)
+    pages = max(1, (total + PER_PAGE - 1) // PER_PAGE)
+    return render_template("find.html", rows=rows, total=total, page=page, pages=pages,
+                           edu=edu, age=age, state=state, edu_buttons=EDU_BUTTONS,
+                           age_groups=list(db.AGE_GROUPS), edu_labels=db.EDU_LABELS)
 
 
 @app.route("/c/<slug>")
@@ -245,6 +271,7 @@ def _admin_form(row):
             "summary": f.get("summary", "").strip(),
             "published": bool(f.get("published")),
             "details": details,
+            **canon_fields.classify(fields),
         }
         if row:
             db.update_post(row["id"], values)
@@ -266,6 +293,27 @@ def _admin_form(row):
 def admin_toggle(post_id):
     db.toggle_published(post_id)
     return redirect(request.referrer or url_for("admin_list"))
+
+
+@app.route("/admin/post/<int:post_id>/delete", methods=["POST"])
+@login_required
+def admin_delete(post_id):
+    db.delete_post(post_id)
+    flash("Post deleted")
+    return redirect(url_for("admin_list"))
+
+
+@app.route("/admin/post/<int:post_id>/view")
+@login_required
+def admin_view(post_id):
+    """Preview a post exactly as visitors see it, including hidden (draft) posts."""
+    row = db.get_post(post_id, published_only=False)
+    if not row:
+        abort(404)
+    row = dict(row, source_url=public_url(row.get("source_url")))
+    details = public_details(row.get("details")) or {"fields": {}, "links": []}
+    rows = canon_fields.site_rows(details.get("fields") or {})
+    return render_template("post.html", p=row, details=details, rows=rows, preview=True)
 
 
 if __name__ == "__main__":

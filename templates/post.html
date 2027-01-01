@@ -2,6 +2,9 @@
 {% from "_macros.html" import deadline_badge %}
 {% block title %}{{ p['title'] }} · Career Factum{% endblock %}
 {% block content %}
+{% if preview %}
+<div class="flash">Preview (admin only). Visitors {{ 'can see this post' if p['published'] else 'cannot see this post yet because it is hidden' }}. <a href="{{ url_for('admin_edit', post_id=p['id']) }}">Back to edit</a></div>
+{% endif %}
 {% set fields = details.fields if details and details.fields else {} %}
 {% set links = details.links if details and details.links else [] %}
 {% set vac = fields.get('total_posts') %}

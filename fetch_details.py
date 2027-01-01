@@ -155,9 +155,24 @@ def backfill(limit, open_only, workers, delay, refresh):
                 fail += 1
                 print(f"  fail id={pid}: {err}", file=sys.stderr)
             else:
-                client.table("posts").update({"details": details}).eq("id", pid).execute()
+                client.table("posts").update(
+                    {"details": details, **canon_fields.classify(details["fields"])}
+                ).eq("id", pid).execute()
                 ok += 1
     print(f"Done. ok={ok} fail={fail}")
+
+
+def classify_only(limit):
+    """Recompute education/age columns from details already in Supabase (no web requests)."""
+    client = db.client()
+    q = client.table("posts").select("id, details").not_.is_("details", "null")
+    rows = q.limit(limit or 5000).execute().data
+    n = 0
+    for row in rows:
+        fields = (row.get("details") or {}).get("fields") or {}
+        client.table("posts").update(canon_fields.classify(fields)).eq("id", row["id"]).execute()
+        n += 1
+    print(f"Classified {n} posts.")
 
 
 if __name__ == "__main__":
@@ -166,7 +181,12 @@ if __name__ == "__main__":
     ap.add_argument("--open-only", action="store_true")
     ap.add_argument("--refresh", action="store_true",
                     help="re-parse posts that already have details")
+    ap.add_argument("--classify-only", action="store_true",
+                    help="only recompute education/age columns from saved details")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--delay", type=float, default=1.0)
     a = ap.parse_args()
-    backfill(a.limit, a.open_only, a.workers, a.delay, a.refresh)
+    if a.classify_only:
+        classify_only(a.limit)
+    else:
+        backfill(a.limit, a.open_only, a.workers, a.delay, a.refresh)

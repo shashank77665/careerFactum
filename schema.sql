@@ -15,6 +15,12 @@ create table if not exists posts (
     details        jsonb                   -- {"fields": {...}, "links": [...]}
 );
 
+-- Education / age filters (added later; safe to re-run).
+alter table posts add column if not exists min_education text;  -- '10th' | '12th' | 'graduate' | null
+alter table posts add column if not exists age_min      integer;
+alter table posts add column if not exists age_max      integer;
+create index if not exists idx_posts_edu on posts (min_education, published);
+
 create index if not exists idx_posts_cat  on posts (category, published, sort_order);
 create index if not exists idx_posts_last on posts (last_date);
 

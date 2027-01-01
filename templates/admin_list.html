@@ -26,9 +26,14 @@
       <td class="muted">{{ p['last_date'] or p['last_date_raw'] or '' }}</td>
       <td><span class="pill {{ 'on' if p['published'] else 'off' }}">{{ 'Published' if p['published'] else 'Hidden' }}</span></td>
       <td style="white-space:nowrap;text-align:right">
+        <a class="btn ghost sm" href="{{ url_for('admin_view', post_id=p['id']) }}">View</a>
         <a class="btn ghost sm" href="{{ url_for('admin_edit', post_id=p['id']) }}">Edit</a>
         <form method="post" action="{{ url_for('admin_toggle', post_id=p['id']) }}" style="display:inline">
           <button class="btn ghost sm" type="submit">{{ 'Hide' if p['published'] else 'Publish' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('admin_delete', post_id=p['id']) }}" style="display:inline"
+              onsubmit="return confirm('Delete this post permanently?');">
+          <button class="btn warn sm" type="submit">Delete</button>
         </form>
       </td>
     </tr>

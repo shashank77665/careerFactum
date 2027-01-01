@@ -9,12 +9,23 @@
     <input type="search" name="q" placeholder="Search SSC, UPSC, railway, admit card…" autofocus aria-label="Search">
     <button type="submit">Search</button>
   </form>
+  <div class="edu">
+    {% for key, label in edu_buttons %}
+    <a class="edu-btn" href="{{ url_for('find', edu=key) }}">{{ label }}</a>
+    {% endfor %}
+  </div>
   <div class="quick">
     {% for slug, label in categories.items() %}{% if loop.index <= 5 %}
     <a href="{{ url_for('category', slug=slug) }}">{{ label }}</a>
     {% endif %}{% endfor %}
   </div>
 </section>
+
+<style>
+  .edu{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+  .edu-btn{padding:12px 22px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-weight:650;font-size:15px;box-shadow:0 6px 18px rgba(37,99,235,.28)}
+  .edu-btn:hover{color:#fff;transform:translateY(-1px);text-decoration:none}
+</style>
 
 {% if closing %}
 <div class="card">

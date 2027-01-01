@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_row %}
+{% block title %}{{ edu_labels.get(edu, 'Find by education') }} · Career Factum{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumb"><a href="{{ url_for('home') }}">Home</a> / <span>Find by education</span></div>
+    <h1>{{ edu_labels.get(edu, 'Find by education') }}{% if age %} · Age {{ age }}{% endif %}</h1>
+  </div>
+  <p class="meta" style="margin:0">{{ total }} result{{ '' if total == 1 else 's' }}</p>
+</div>
+
+<div class="tabs">
+  {% for key, label in edu_buttons %}
+  <a href="{{ url_for('find', edu=key, state=state) }}" class="{{ 'on' if edu == key }}">{{ label }}</a>
+  {% endfor %}
+</div>
+
+{% if edu %}
+<div class="tabs">
+  <a href="{{ url_for('find', edu=edu, state=state) }}" class="{{ 'on' if not age }}">All ages</a>
+  {% for g in age_groups %}
+  <a href="{{ url_for('find', edu=edu, age=g, state=state) }}" class="{{ 'on' if age == g }}">Age {{ g }}</a>
+  {% endfor %}
+</div>
+{% else %}
+<p class="meta">Pehle apni education choose karo, phir age group se filter kar sakte ho.</p>
+{% endif %}
+
+<form method="get" class="filters">
+  <input type="hidden" name="edu" value="{{ edu }}">
+  <input type="hidden" name="age" value="{{ age }}">
+  <select name="state" aria-label="Status">
+    <option value="open" {% if state=='open' %}selected{% endif %}>Open and undated</option>
+    <option value="closing" {% if state=='closing' %}selected{% endif %}>Closing in 7 days</option>
+    <option value="expired" {% if state=='expired' %}selected{% endif %}>Expired</option>
+    <option value="all" {% if state=='all' %}selected{% endif %}>All</option>
+  </select>
+  <button class="btn" type="submit">Apply</button>
+</form>
+
+<div class="card">
+  {% for p in rows %}{{ post_row(p) }}{% else %}<p class="meta">Is filter mein abhi koi vacancy nahi mili.</p>{% endfor %}
+</div>
+
+{% if pages > 1 %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn ghost sm" href="?page={{ page-1 }}&edu={{ edu }}&age={{ age }}&state={{ state }}">← Previous</a>{% endif %}
+  <span class="meta">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a class="btn ghost sm" href="?page={{ page+1 }}&edu={{ edu }}&age={{ age }}&state={{ state }}">Next →</a>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

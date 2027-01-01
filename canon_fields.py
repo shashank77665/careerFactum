@@ -10,6 +10,8 @@ Stored shape (JSONB `details.fields`): canonical slots use their key as the dict
 (for example "total_posts"); any other scraped label is kept under its own label.
 """
 
+import re
+
 NA = "NA"
 
 # (key, label shown to visitors and admins, kind) ; kind: "text" or "list"
@@ -124,6 +126,38 @@ def from_text(text, kind):
     if kind == "list":
         return lines
     return "; ".join(lines)
+
+
+EDU_PATTERNS = [  # checked lowest first: a post is filed under the lowest level it mentions
+    ("10th", re.compile(r"10th|10 th|matric|8th|\biti\b", re.I)),
+    ("12th", re.compile(r"12th|12 th|intermediate|10\+2|senior secondary", re.I)),
+    ("graduate", re.compile(r"graduat|degree|bachelor|b\.?\s?tech|b\.?\s?e\.|b\.?\s?sc|b\.?\s?com|"
+                            r"b\.?\s?a\b|m\.?\s?sc|mba|ll\.?b|\bca\b|\bcs\b", re.I)),
+]
+
+
+def _flat(value):
+    return " ".join(value) if isinstance(value, list) else (value or "")
+
+
+def parse_age(text):
+    """Return (min_age, max_age) from age text, or (None, None)."""
+    mn = re.search(r"min\w*\s*age[^0-9]{0,20}(\d{2})", text, re.I)
+    mx = re.search(r"max\w*\s*age[^0-9]{0,20}(\d{2})", text, re.I)
+    if mn or mx:
+        return (int(mn.group(1)) if mn else None, int(mx.group(1)) if mx else None)
+    m = re.search(r"(\d{2})\s*(?:to|-|–)\s*(\d{2})", text)
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    return None, None
+
+
+def classify(fields):
+    """Education bucket and age range derived from the canonical fields."""
+    edu_src = _flat(fields.get("eligibility"))
+    min_edu = next((k for k, rx in EDU_PATTERNS if rx.search(edu_src)), None)
+    lo, hi = parse_age(_flat(fields.get("age_limit")))
+    return {"min_education": min_edu, "age_min": lo, "age_max": hi}
 
 
 def site_rows(fields):

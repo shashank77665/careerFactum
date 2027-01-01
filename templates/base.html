@@ -34,8 +34,6 @@
   .bar input[type=search]:focus{background:#fff;border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
   .bar button{padding:10px 18px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:0 12px 12px 0;cursor:pointer;font:inherit;font-weight:600}
   .bar button:hover{background:var(--accent-2)}
-  .bar .admin{font-size:14px;color:var(--muted);white-space:nowrap;padding:8px 12px;border-radius:10px}
-  .bar .admin:hover{background:#f1f5f9;color:var(--ink);text-decoration:none}
   nav.cats{overflow-x:auto;white-space:nowrap;scrollbar-width:thin}
   nav.cats .wrap{display:flex;gap:4px}
   nav.cats a{display:inline-block;padding:10px 12px;color:var(--muted);font-size:14px;font-weight:500;border-bottom:2px solid transparent}
@@ -157,6 +155,9 @@
   footer a{color:#cbd5e1}
   footer a:hover{color:#fff;text-decoration:underline}
   footer .brand{color:#fff}
+  .admin-link{display:inline-flex;align-items:center;gap:8px;color:#cbd5e1;font-size:13px;padding:6px 10px 6px 6px;border:1px solid #1e293b;border-radius:999px}
+  .admin-link:hover{color:#fff;border-color:#334155;text-decoration:none}
+  .avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
   footer .brand:hover{color:#fff}
   footer p{margin:10px 0 0;font-size:13px;color:#94a3b8;max-width:440px}
   .foot-bottom{border-top:1px solid #1e293b;margin-top:28px;padding-top:16px;font-size:12px;color:#94a3b8;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
@@ -178,7 +179,6 @@
         <input type="search" name="q" placeholder="Search jobs, exams, admit cards…" value="{{ request.args.get('q','') }}" aria-label="Search">
         <button type="submit">Search</button>
       </form>
-      <a class="admin" href="{{ url_for('admin_list') }}">Admin</a>
     </div>
   </div>
   <nav class="cats">
@@ -223,6 +223,7 @@
     <div class="foot-bottom">
       <span>© {{ now_year }} Career Factum. All rights reserved.</span>
       <span>Always confirm dates, fees and eligibility on the official recruiting body's website before applying.</span>
+      <a class="admin-link" href="{{ url_for('admin_list') }}"><span class="avatar">A</span>Admin</a>
     </div>
   </div>
 </footer>

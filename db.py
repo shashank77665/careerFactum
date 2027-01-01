@@ -21,6 +21,14 @@ CATEGORIES = {
     "important": "Important",
 }
 
+# Qualification buckets = the minimum education a post asks for.
+EDU_LABELS = {"10th": "10th pass", "12th": "12th pass", "graduate": "Graduation & above"}
+EDU_ORDER = ["10th", "12th", "graduate"]  # lowest to highest
+
+# Common age groups. A post matches a group when its age range overlaps it.
+AGE_GROUPS = {"18-25": (18, 25), "18-30": (18, 30), "18-35": (18, 35),
+              "18-40": (18, 40), "40+": (40, 60)}
+
 _client = None
 
 
@@ -88,12 +96,18 @@ def _ordered(qb):
               .order("sort_order", desc=False))
 
 
-def list_posts(category=None, q="", state=None, page=1, per_page=25):
+def list_posts(category=None, q="", state=None, page=1, per_page=25, edu=None, age=None):
     qb = _posts().select("*", count="exact").eq("published", True)
     if category:
         qb = qb.eq("category", category)
     if q:
         qb = qb.ilike("title", f"%{q}%")
+    if edu:  # a 12th pass candidate is also eligible for 10th-level posts
+        levels = EDU_ORDER[: EDU_ORDER.index(edu) + 1]
+        qb = qb.in_("min_education", levels)
+    if age:  # age = (lo, hi): post's range must overlap the group
+        lo, hi = age
+        qb = qb.lte("age_min", hi).gte("age_max", lo)
     qb = _apply_state(qb, state)
     start = (page - 1) * per_page
     res = _ordered(qb).range(start, start + per_page - 1).execute()
@@ -153,6 +167,10 @@ def toggle_published(post_id):
     row = get_post(post_id, published_only=False)
     if row:
         update_post(post_id, {"published": not row["published"]})
+
+
+def delete_post(post_id):
+    _posts().delete().eq("id", post_id).execute()
 
 
 def existing_urls():
