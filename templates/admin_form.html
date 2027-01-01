@@ -52,12 +52,21 @@
   <input type="url" name="source_url" value="{{ v['source_url'] if v and v['source_url'] else '' }}">
 
   <h2 style="margin-top:28px">Details</h2>
-  <p class="meta">One field per line in the form <code>Label: value</code>. Put several bullet items on separate lines under a line that starts with <code>Label:</code> followed by a blank value, then each item starting with <code>- </code>.</p>
-  <label>Fields</label>
-  <textarea name="fields_text" class="tall">{% for k, val in fields.items() %}{% if val is string %}{{ k }}: {{ val }}
+  <p class="meta">Every field is shown. Leave a field blank or type <code>NA</code> if it does not apply; blank and NA fields are hidden on the site. For list fields, put one item per line.</p>
+  {% for key, label, kind in canon %}
+  {% set cv = canon_values.get(key) if canon_values else None %}
+  {% set cur = (cv if cv is not none else (fields.get(key) if fields else None)) %}
+  <label>{{ label }}</label>
+  <textarea name="f_{{ key }}" rows="{{ 3 if kind == 'list' else 1 }}">{% if cur is string %}{{ cur }}{% elif cur %}{% for item in cur %}{{ item }}
+{% endfor %}{% endif %}</textarea>
+  {% endfor %}
+
+  <h2 style="margin-top:28px">Other fields</h2>
+  <p class="meta">Any extra label not in the list above. Format: <code>Label: value</code>; for bullets, a line <code>Label:</code> then <code>- item</code> lines.</p>
+  <textarea name="fields_text" class="tall">{% for k, val in fields.items() %}{% if k not in canon_keys %}{% if val is string %}{{ k }}: {{ val }}
 {% else %}{{ k }}:
 {% for item in val %}- {{ item }}
-{% endfor %}{% endif %}{% endfor %}</textarea>
+{% endfor %}{% endif %}{% endif %}{% endfor %}</textarea>
 
   <label>Useful links (one per line: <code>Label | https://url</code>)</label>
   <textarea name="links_text" class="tall">{% for l in links %}{{ l.label }} | {{ l.url }}

@@ -4,6 +4,7 @@
 {% block content %}
 {% set fields = details.fields if details and details.fields else {} %}
 {% set links = details.links if details and details.links else [] %}
+{% set vac = fields.get('total_posts') %}
 
 <div class="crumb">
   <a href="{{ url_for('home') }}">Home</a> / <a href="{{ url_for('category', slug=p['category']) }}">{{ categories[p['category']] }}</a>
@@ -26,26 +27,24 @@
   <div class="fact"><div class="k">Source</div><div class="v"><a href="{{ p['source_url'] }}" target="_blank" rel="noopener nofollow">Official notice ↗</a></div></div>
   {% endif %}
   <div class="fact"><div class="k">Added</div><div class="v">{{ p['created_at'][:10] if p['created_at'] else '' }}</div></div>
-  {% if fields.get('Total Post') or fields.get('Total Posts') or fields.get('Vacancy') %}
-  <div class="fact"><div class="k">Vacancies</div><div class="v">{{ fields.get('Total Post') or fields.get('Total Posts') or fields.get('Vacancy') }}</div></div>
+  {% if vac and vac != 'NA' %}
+  <div class="fact"><div class="k">Total posts</div><div class="v">{{ vac }}</div></div>
   {% endif %}
 </div>
 
 <div class="split" style="margin-top:20px">
   <div>
-    {% if fields %}
+    {% if rows %}
     <div class="card flush">
       <table class="kv">
-        {% for key, val in fields.items() %}
-          {% if key != 'Name Of Post' %}
+        {% for r in rows %}
           <tr>
-            <th>{{ key }}</th>
+            <th>{{ r.label }}</th>
             <td>
-              {% if val is string %}{{ val }}
-              {% else %}<ul>{% for item in val %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+              {% if not r.is_list %}{{ r.value }}
+              {% else %}<ul>{% for item in r.value %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
             </td>
           </tr>
-          {% endif %}
         {% endfor %}
       </table>
     </div>

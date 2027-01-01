@@ -15,6 +15,7 @@ from datetime import date
 import requests
 from bs4 import BeautifulSoup
 
+import canon_fields
 import db
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; career-factum-monitor/1.0; personal research)"}
@@ -26,11 +27,44 @@ def _txt(el):
     return " ".join(el.get_text(" ").split())
 
 
+HEADINGS = ("h2", "h3", "h4")
+SKIP_HEADINGS = ("sarkari", "frequently asked", "join", "follow", "download the", "tools")
+GENERIC_LABELS = {"click here", "apply online", "download", "download short notification",
+                  "official website", "apply here", "read more"}
+
+
 def _add(fields, label, value):
     label = label.strip().rstrip(":").strip()
     if not label or len(label) > 60 or not value:
         return
     fields.setdefault(label, value)
+
+
+def _table_rows(t):
+    rows = []
+    for tr in t.select("tr"):
+        cells = [c for c in (_txt(x) for x in tr.find_all(["td", "th"])) if c]
+        if cells:
+            rows.append(cells)
+    return rows
+
+
+def _section_items(h):
+    """Content under heading h, up to the next heading. Bullets, paragraphs and table rows."""
+    items = []
+    for sib in h.find_next_siblings():
+        if sib.name in HEADINGS:
+            break
+        if sib.name in ("ul", "ol"):
+            items += [t for t in (_txt(li) for li in sib.find_all("li")) if t]
+        elif sib.name == "table":
+            items += [" | ".join(r) for r in _table_rows(sib)]
+        elif sib.name == "p":
+            t = _txt(sib)
+            # skip paragraphs that are only social/app promo text
+            if t and not any(s in t.lower() for s in ("telegram", "whatsapp", "follow us", "join us")):
+                items.append(t)
+    return items
 
 
 def extract(html):
@@ -45,7 +79,7 @@ def extract(html):
             for i, c in enumerate(cells[:-1]):
                 if c.endswith(":"):
                     _add(fields, c, cells[i + 1])
-            if tr.find("th") and len(cells) == 2 and not cells[0].endswith(":"):
+            if tr.find("th") and tr.find("td") and len(cells) == 2 and not cells[0].endswith(":"):
                 _add(fields, cells[0], cells[1])
 
     # 2) definition lists (<dt> label, <dd> value)
@@ -64,26 +98,33 @@ def extract(html):
         if label.endswith(":") and full.startswith(label):
             _add(fields, label, full[len(label):].strip(" :-"))
 
-    # 4) h3 heading followed by a list: stored as a list, one item per bullet
-    for h in soup.select("h3"):
+    # 4) every h2/h3/h4 section: the paragraphs, bullets and table rows that follow it
+    #    (only until the next heading, so one section never pulls in another's list)
+    for h in soup.select("h2, h3, h4"):
         head = _txt(h)
-        if not head or len(head) > 60:
+        if not head or len(head) > 80 or any(s in head.lower() for s in SKIP_HEADINGS):
             continue
-        ul = h.find_next("ul")
-        items = [_txt(li) for li in ul.select("li")] if ul else []
-        items = [i for i in items if i]
+        items = _section_items(h)
         if items:
             fields.setdefault(head, items)
 
-    # 5) useful links (official sites, PDFs, apply pages); social and self links skipped
-    links, seen = [], set()
-    for a in soup.select("a[href]"):
-        href, label = a["href"], _txt(a)
-        if href.startswith("http") and not any(s in href.lower() for s in SKIP) \
-                and label and href not in seen:
-            seen.add(href)
-            links.append({"label": label, "url": href})
-    return {"fields": fields, "links": links}
+    # 5) useful links (official sites, PDFs, apply pages); social and self links skipped.
+    #    Generic labels like "Click Here" get the nearest heading as context.
+    links, seen, heading = [], set(), ""
+    for el in soup.select("h2, h3, h4, a[href]"):
+        if el.name in HEADINGS:
+            heading = _txt(el)
+            continue
+        href, label = el["href"], _txt(el)
+        if not href.startswith("http") or any(s in href.lower() for s in SKIP):
+            continue
+        if not label or href in seen:
+            continue
+        if label.lower() in GENERIC_LABELS and heading:
+            label = f"{heading} - {label}"[:120]
+        seen.add(href)
+        links.append({"label": label, "url": href})
+    return {"fields": canon_fields.canonicalize(fields), "links": links}
 
 
 def backfill(limit, open_only, workers, delay, refresh):

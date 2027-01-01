@@ -6,6 +6,7 @@ from functools import wraps
 from flask import (Flask, abort, flash, jsonify, redirect, render_template,
                    request, session, url_for)
 
+import canon_fields
 import db
 
 app = Flask(__name__)
@@ -77,18 +78,48 @@ def search():
     return render_template("search.html", q=q, rows=rows, categories=db.CATEGORIES)
 
 
+HIDDEN_HOSTS = ("sarkariresult",)
+
+
+def public_url(url):
+    """Links to the source site are never shown to visitors or returned by the API."""
+    if not url or any(h in url.lower() for h in HIDDEN_HOSTS):
+        return None
+    return url
+
+
+def public_links(links):
+    out = []
+    for l in links or []:
+        label = (l.get("label") or "")
+        if public_url(l.get("url")) and "sarkari" not in label.lower():
+            out.append(l)
+    return out
+
+
+def public_details(details):
+    """Details as visitors may see them: source-site links and branding removed."""
+    if isinstance(details, str):
+        try:
+            details = json.loads(details)
+        except ValueError:
+            return None
+    if not details:
+        return None
+    clean_fields = {k: v for k, v in (details.get("fields") or {}).items()
+                    if not any(h in str(v).lower() for h in HIDDEN_HOSTS)}
+    return dict(details, fields=clean_fields, links=public_links(details.get("links")))
+
+
 @app.route("/post/<int:post_id>")
 def post_detail(post_id):
     row = db.get_post(post_id)
     if not row:
         abort(404)
-    details = row.get("details")
-    if isinstance(details, str):  # tolerate JSON stored as text
-        try:
-            details = json.loads(details)
-        except ValueError:
-            details = None
-    return render_template("post.html", p=row, details=details)
+    row = dict(row, source_url=public_url(row.get("source_url")))
+    details = public_details(row.get("details")) or {"fields": {}, "links": []}
+    rows = canon_fields.site_rows(details.get("fields") or {})
+    return render_template("post.html", p=row, details=details, rows=rows)
 
 
 @app.route("/api/posts")
@@ -103,7 +134,10 @@ def api_posts():
         return jsonify(error="category is required"), 400
     rows, total = db.list_posts(category=cat, q=q, state=state, page=page, per_page=PER_PAGE)
     return jsonify(total=total, page=page, per_page=PER_PAGE,
-                   items=[dict(r) | {"days_left": db.days_left(r["last_date"])} for r in rows])
+                   items=[dict(r) | {"days_left": db.days_left(r["last_date"]),
+                                     "source_url": public_url(r.get("source_url")),
+                                     "details": public_details(r.get("details"))}
+                          for r in rows])
 
 
 # ---------- admin ----------
@@ -187,6 +221,12 @@ def parse_links_text(text):
 def _admin_form(row):
     if request.method == "POST":
         f = request.form
+        kinds = {k: kind for k, _, kind in canon_fields.CANON}
+        fields = {}
+        for key, kind in kinds.items():
+            fields[key] = canon_fields.from_text(f.get(f"f_{key}"), kind)
+        # extra (non-canonical) fields the admin added by hand
+        fields.update(parse_fields_text(f.get("fields_text")))
         title = f.get("title", "").strip()
         category = f.get("category", "")
         if not title or category not in db.CATEGORIES:
@@ -195,8 +235,7 @@ def _admin_form(row):
                                    form=f)
         raw = f.get("last_date_raw", "").strip()
         iso = f.get("last_date", "").strip() or db.parse_date(raw)
-        details = {"fields": parse_fields_text(f.get("fields_text")),
-                   "links": parse_links_text(f.get("links_text"))}
+        details = {"fields": fields, "links": parse_links_text(f.get("links_text"))}
         values = {
             "title": title,
             "category": category,
@@ -215,7 +254,11 @@ def _admin_form(row):
             pid = db.insert_post(values)
         flash("Saved")
         return redirect(url_for("admin_edit", post_id=pid))
-    return render_template("admin_form.html", p=row, categories=db.CATEGORIES, form=None)
+    return render_template("admin_form.html", p=row, categories=db.CATEGORIES, form=None,
+                           canon=canon_fields.CANON,
+                           canon_keys={k for k, _, _ in canon_fields.CANON},
+                           canon_values=canon_fields.canonicalize(
+                               ((row or {}).get("details") or {}).get("fields") or {}))
 
 
 @app.route("/admin/post/<int:post_id>/toggle", methods=["POST"])
