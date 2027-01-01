@@ -44,6 +44,9 @@ def listing_links():
             continue
         soup = BeautifulSoup(r.text, "html.parser")
         scope = soup.select_one(".entry-content") or soup
+        before = len(found)
+        print(f"section {sec}: HTTP {r.status_code}, {len(r.text)} bytes, "
+              f"entry-content={'yes' if soup.select_one('.entry-content') else 'no'}")
         for a in scope.select("a[href]"):
             href = a.get("href", "").strip()
             full = urljoin(BASE, href)
@@ -54,6 +57,7 @@ def listing_links():
             if path.count("/") < 3 or len(title) < 15:
                 continue
             found.setdefault(full, {"section": sec, "title": title})
+        print(f"  -> {len(found) - before} links")
         time.sleep(1)
     return found
 
@@ -101,6 +105,9 @@ def main():
 
     known = db.existing_urls()
     current = listing_links()
+    if not current:
+        raise SystemExit("No listing links found. The site may be blocking this runner, "
+                         "or its layout changed. See the per-section lines above.")
     new = [u for u in current if u not in known]
     print(f"{datetime.now().isoformat(timespec='seconds')} listing links={len(current)} "
           f"new={len(new)} known={len(known)}")
