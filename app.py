@@ -15,8 +15,8 @@ PER_PAGE = 25
 
 
 @app.context_processor
-def inject_categories():
-    return {"categories": db.CATEGORIES}
+def inject_globals():
+    return {"categories": db.CATEGORIES, "now_year": datetime.now().year}
 
 
 @app.template_filter("pretty_date")
@@ -148,6 +148,42 @@ def admin_edit(post_id):
     return _admin_form(row)
 
 
+def parse_fields_text(text):
+    """'Label: value' lines; a 'Label:' line followed by '- item' lines becomes a list."""
+    fields, current = {}, None
+    for raw in (text or "").splitlines():
+        line = raw.rstrip()
+        if not line.strip():
+            continue
+        if line.lstrip().startswith("- ") and current is not None:
+            item = line.lstrip()[2:].strip()
+            if isinstance(fields.get(current), list):
+                fields[current].append(item)
+            else:
+                fields[current] = [item]
+            continue
+        if ":" in line:
+            label, value = line.split(":", 1)
+            label, value = label.strip(), value.strip()
+            if label:
+                fields[label] = value if value else []
+                current = label
+    # a label with no items and no value becomes an empty list: drop it
+    return {k: v for k, v in fields.items() if v}
+
+
+def parse_links_text(text):
+    links = []
+    for raw in (text or "").splitlines():
+        if "|" not in raw:
+            continue
+        label, url = raw.split("|", 1)
+        url = url.strip()
+        if url.startswith("http"):
+            links.append({"label": label.strip() or url, "url": url})
+    return links
+
+
 def _admin_form(row):
     if request.method == "POST":
         f = request.form
@@ -159,6 +195,8 @@ def _admin_form(row):
                                    form=f)
         raw = f.get("last_date_raw", "").strip()
         iso = f.get("last_date", "").strip() or db.parse_date(raw)
+        details = {"fields": parse_fields_text(f.get("fields_text")),
+                   "links": parse_links_text(f.get("links_text"))}
         values = {
             "title": title,
             "category": category,
@@ -167,6 +205,7 @@ def _admin_form(row):
             "last_date_raw": raw or None,
             "summary": f.get("summary", "").strip(),
             "published": bool(f.get("published")),
+            "details": details,
         }
         if row:
             db.update_post(row["id"], values)

@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% from "_macros.html" import post_row, deadline_badge %}
+{% from "_macros.html" import post_row %}
 {% block title %}Career Factum · Jobs, admit cards and results{% endblock %}
 {% block content %}
 <section class="hero">
-  <h1>{% for ch in 'Career Factum' %}{% if ch == ' ' %} {% else %}<span class="c{{ loop.index0 % 4 }}">{{ ch }}</span>{% endif %}{% endfor %}</h1>
-  <p class="tag">Government jobs, admit cards, results and answer keys in one place</p>
-  <form action="{{ url_for('search') }}" method="get">
-    <input type="search" name="q" placeholder="Search jobs, exams, admit cards…" autofocus>
+  <h1><span class="g">Career Factum</span></h1>
+  <p class="tag">Government jobs, admit cards, results and answer keys, all in one place.</p>
+  <form action="{{ url_for('search') }}" method="get" role="search">
+    <input type="search" name="q" placeholder="Search SSC, UPSC, railway, admit card…" autofocus aria-label="Search">
     <button type="submit">Search</button>
   </form>
   <div class="quick">
@@ -18,7 +18,9 @@
 
 {% if closing %}
 <div class="card">
-  <h2>Closing in the next 7 days</h2>
+  <div class="section-head">
+    <h2>⏰ Closing in the next 7 days</h2>
+  </div>
   {% for p in closing %}{{ post_row(p) }}{% endfor %}
 </div>
 {% endif %}
@@ -26,11 +28,11 @@
 <div class="grid">
   {% for slug, s in sections.items() %}
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline">
+    <div class="section-head">
       <h2>{{ s.label }}</h2>
-      <a class="meta" href="{{ url_for('category', slug=slug) }}">All {{ s.count }} →</a>
+      <a class="meta" href="{{ url_for('category', slug=slug) }}">View all {{ s.count }} →</a>
     </div>
-    <div style="margin-top:8px">
+    <div>
       {% for p in s.rows %}{{ post_row(p) }}{% else %}<p class="meta">Nothing here yet.</p>{% endfor %}
     </div>
   </div>

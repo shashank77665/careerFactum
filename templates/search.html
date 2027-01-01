@@ -2,11 +2,12 @@
 {% from "_macros.html" import post_row %}
 {% block title %}Search · Career Factum{% endblock %}
 {% block content %}
+<div class="crumb"><a href="{{ url_for('home') }}">Home</a> / <span>Search</span></div>
 <h1>{% if q %}Results for “{{ q }}”{% else %}Search{% endif %}</h1>
 {% if q %}
   <p class="meta">{{ rows|length }} shown{{ ' (first 100)' if rows|length == 100 }}</p>
   <div class="card">
-    {% for p in rows %}{{ post_row(p) }}{% else %}<p class="meta">Nothing matched.</p>{% endfor %}
+    {% for p in rows %}{{ post_row(p) }}{% else %}<p class="meta">Nothing matched. Try a shorter keyword.</p>{% endfor %}
   </div>
 {% else %}
   <p class="meta">Type a keyword above, for example “SSC”, “admit card” or “UP Police”.</p>

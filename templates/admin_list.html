@@ -1,10 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Admin · Career Factum{% endblock %}
 {% block content %}
-<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-  <h1>Admin · Posts</h1>
+<div class="page-head">
   <div>
-    <a class="btn" href="{{ url_for('admin_new') }}">New post</a>
+    <h1>Admin · Posts</h1>
+    <p class="meta">Showing up to 200 most recent entries.</p>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a class="btn" href="{{ url_for('admin_new') }}">+ New post</a>
     <a class="btn ghost" href="{{ url_for('admin_logout') }}">Log out</a>
   </div>
 </div>
@@ -13,22 +16,25 @@
   <a href="?status=published" class="{{ 'on' if status=='published' }}">Published</a>
   <a href="?status=hidden" class="{{ 'on' if status=='hidden' }}">Hidden</a>
 </div>
-<table>
-  <tr><th>Title</th><th>Category</th><th>Last date</th><th>Status</th><th></th></tr>
-  {% for p in rows %}
-  <tr>
-    <td>{{ p['title'] }}</td>
-    <td>{{ categories[p['category']] }}</td>
-    <td>{{ p['last_date'] or p['last_date_raw'] or '' }}</td>
-    <td>{{ 'Published' if p['published'] else 'Hidden' }}</td>
-    <td style="white-space:nowrap">
-      <a href="{{ url_for('admin_edit', post_id=p['id']) }}">Edit</a> ·
-      <form method="post" action="{{ url_for('admin_toggle', post_id=p['id']) }}" style="display:inline">
-        <button class="btn ghost" style="padding:2px 8px;font-size:13px" type="submit">{{ 'Hide' if p['published'] else 'Publish' }}</button>
-      </form>
-    </td>
-  </tr>
-  {% endfor %}
-</table>
-<p class="meta">Showing up to 200 most recent entries.</p>
+<div class="card flush">
+  <table class="admin">
+    <tr><th>Title</th><th>Category</th><th>Last date</th><th>Status</th><th></th></tr>
+    {% for p in rows %}
+    <tr>
+      <td style="max-width:420px">{{ p['title'] }}</td>
+      <td class="muted">{{ categories[p['category']] }}</td>
+      <td class="muted">{{ p['last_date'] or p['last_date_raw'] or '' }}</td>
+      <td><span class="pill {{ 'on' if p['published'] else 'off' }}">{{ 'Published' if p['published'] else 'Hidden' }}</span></td>
+      <td style="white-space:nowrap;text-align:right">
+        <a class="btn ghost sm" href="{{ url_for('admin_edit', post_id=p['id']) }}">Edit</a>
+        <form method="post" action="{{ url_for('admin_toggle', post_id=p['id']) }}" style="display:inline">
+          <button class="btn ghost sm" type="submit">{{ 'Hide' if p['published'] else 'Publish' }}</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">No posts yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
 {% endblock %}

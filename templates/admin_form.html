@@ -1,25 +1,49 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Edit' if p else 'New' }} post · Career Factum{% endblock %}
 {% block content %}
-<h1>{{ 'Edit post' if p else 'New post' }}</h1>
-{% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
 {% set v = form if form is not none else p %}
-<form method="post" class="card" style="max-width:720px">
-  <label>Title</label>
-  <input type="text" name="title" required value="{{ v['title'] if v else '' }}">
+{% set det = (v['details'] if v and v['details'] else {}) %}
+{% if det is string %}{% set det = {} %}{% endif %}
+{% set fields = det.get('fields', {}) if det else {} %}
+{% set links = det.get('links', []) if det else [] %}
 
-  <label>Category</label>
-  <select name="category" required>
-    {% for slug, label in categories.items() %}
-      <option value="{{ slug }}" {% if v and v['category']==slug %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
+<div class="page-head">
+  <div>
+    <h1>{{ 'Edit post' if p else 'New post' }}</h1>
+    {% if p %}<p class="meta">ID {{ p['id'] }} · Added {{ p['created_at'][:10] if p['created_at'] else '' }}</p>{% endif %}
+  </div>
+  <a class="meta" href="{{ url_for('admin_list') }}">← Back to list</a>
+</div>
 
-  <label>Last date (use the picker, or type it in the next field)</label>
-  <input type="date" name="last_date" value="{{ p['last_date'] if p and p['last_date'] else '' }}">
+{% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
 
-  <label>Last date as written in the notice (optional, e.g. "District Wise")</label>
-  <input type="text" name="last_date_raw" value="{{ v['last_date_raw'] if v and v['last_date_raw'] else '' }}">
+<form method="post" class="card form-wide">
+  <h2>Basics</h2>
+  <div class="two">
+    <div>
+      <label>Title</label>
+      <input type="text" name="title" required value="{{ v['title'] if v and v['title'] else '' }}">
+    </div>
+    <div>
+      <label>Category</label>
+      <select name="category" required>
+        {% for slug, label in categories.items() %}
+          <option value="{{ slug }}" {% if v and v['category']==slug %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="two">
+    <div>
+      <label>Last date (picker)</label>
+      <input type="date" name="last_date" value="{{ v['last_date'] if v and v['last_date'] else '' }}">
+    </div>
+    <div>
+      <label>Last date as written (optional, e.g. "District Wise")</label>
+      <input type="text" name="last_date_raw" value="{{ v['last_date_raw'] if v and v['last_date_raw'] else '' }}">
+    </div>
+  </div>
 
   <label>Summary</label>
   <textarea name="summary">{{ v['summary'] if v and v['summary'] else '' }}</textarea>
@@ -27,11 +51,25 @@
   <label>Official notice URL</label>
   <input type="url" name="source_url" value="{{ v['source_url'] if v and v['source_url'] else '' }}">
 
-  <label style="display:flex;gap:8px;align-items:center;margin-top:16px">
-    <input type="checkbox" name="published" style="width:auto" {% if not p or p['published'] %}checked{% endif %}> Published
+  <h2 style="margin-top:28px">Details</h2>
+  <p class="meta">One field per line in the form <code>Label: value</code>. Put several bullet items on separate lines under a line that starts with <code>Label:</code> followed by a blank value, then each item starting with <code>- </code>.</p>
+  <label>Fields</label>
+  <textarea name="fields_text" class="tall">{% for k, val in fields.items() %}{% if val is string %}{{ k }}: {{ val }}
+{% else %}{{ k }}:
+{% for item in val %}- {{ item }}
+{% endfor %}{% endif %}{% endfor %}</textarea>
+
+  <label>Useful links (one per line: <code>Label | https://url</code>)</label>
+  <textarea name="links_text" class="tall">{% for l in links %}{{ l.label }} | {{ l.url }}
+{% endfor %}</textarea>
+
+  <label class="check">
+    <input type="checkbox" name="published" {% if not p or p['published'] %}checked{% endif %}> Published (visible on the site)
   </label>
 
-  <p style="margin-top:16px"><button class="btn" type="submit">Save</button>
-  <a class="meta" href="{{ url_for('admin_list') }}" style="margin-left:12px">Back to list</a></p>
+  <div class="actions">
+    <button class="btn" type="submit">Save</button>
+    <a class="btn ghost" href="{{ url_for('admin_list') }}">Cancel</a>
+  </div>
 </form>
 {% endblock %}

@@ -13,9 +13,7 @@
 
 {% macro post_row(p) %}
   <div class="row">
-    <div>
-      <a href="{{ url_for('post_detail', post_id=p['id']) }}">{{ p['title'] }}</a>
-    </div>
+    <a class="t" href="{{ url_for('post_detail', post_id=p['id']) }}">{{ p['title'] }}</a>
     <div>{{ deadline_badge(p['last_date'], p['last_date_raw']) }}</div>
   </div>
 {% endmacro %}

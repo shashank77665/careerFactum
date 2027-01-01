@@ -2,49 +2,78 @@
 {% from "_macros.html" import deadline_badge %}
 {% block title %}{{ p['title'] }} · Career Factum{% endblock %}
 {% block content %}
-<p class="meta"><a href="{{ url_for('category', slug=p['category']) }}">{{ categories[p['category']] }}</a></p>
-<h1>{{ p['title'] }}</h1>
-<div class="card">
-  <p>{{ deadline_badge(p['last_date'], p['last_date_raw']) }}</p>
-  {% if p['summary'] %}<p>{{ p['summary'] }}</p>{% endif %}
+{% set fields = details.fields if details and details.fields else {} %}
+{% set links = details.links if details and details.links else [] %}
+
+<div class="crumb">
+  <a href="{{ url_for('home') }}">Home</a> / <a href="{{ url_for('category', slug=p['category']) }}">{{ categories[p['category']] }}</a>
 </div>
 
-{% if details and details.fields %}
-<div class="card" style="padding:0; overflow:hidden">
-  <table>
-  {% for key, val in details.fields.items() %}
-    {% if key != 'Name Of Post' %}
-    <tr>
-      <th style="width:32%">{{ key }}</th>
-      <td>
-        {% if val is string %}{{ val }}
-        {% else %}<ul style="margin:0; padding-left:18px">{% for item in val %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
-      </td>
-    </tr>
+<div class="post-head" style="margin-top:8px">
+  <h1>{{ p['title'] }}</h1>
+  <div>{{ deadline_badge(p['last_date'], p['last_date_raw']) }}</div>
+</div>
+
+{% if p['summary'] %}<p class="muted" style="max-width:760px">{{ p['summary'] }}</p>{% endif %}
+
+<div class="facts">
+  {% if p['last_date'] %}
+  <div class="fact"><div class="k">Last date</div><div class="v">{{ p['last_date']|pretty_date }}</div></div>
+  {% elif p['last_date_raw'] %}
+  <div class="fact"><div class="k">Last date</div><div class="v">{{ p['last_date_raw'] }}</div></div>
+  {% endif %}
+  {% if p['source_url'] %}
+  <div class="fact"><div class="k">Source</div><div class="v"><a href="{{ p['source_url'] }}" target="_blank" rel="noopener nofollow">Official notice ↗</a></div></div>
+  {% endif %}
+  <div class="fact"><div class="k">Added</div><div class="v">{{ p['created_at'][:10] if p['created_at'] else '' }}</div></div>
+  {% if fields.get('Total Post') or fields.get('Total Posts') or fields.get('Vacancy') %}
+  <div class="fact"><div class="k">Vacancies</div><div class="v">{{ fields.get('Total Post') or fields.get('Total Posts') or fields.get('Vacancy') }}</div></div>
+  {% endif %}
+</div>
+
+<div class="split" style="margin-top:20px">
+  <div>
+    {% if fields %}
+    <div class="card flush">
+      <table class="kv">
+        {% for key, val in fields.items() %}
+          {% if key != 'Name Of Post' %}
+          <tr>
+            <th>{{ key }}</th>
+            <td>
+              {% if val is string %}{{ val }}
+              {% else %}<ul>{% for item in val %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+            </td>
+          </tr>
+          {% endif %}
+        {% endfor %}
+      </table>
+    </div>
+    {% else %}
+    <div class="card"><p class="muted" style="margin:0">Full details have not been added for this post yet. Check the official notice for dates, fees and eligibility.</p></div>
     {% endif %}
-  {% endfor %}
-  </table>
+  </div>
+
+  <aside class="side">
+    <div class="card">
+      <h2>Quick actions</h2>
+      {% if p['source_url'] %}
+      <a class="btn wide" href="{{ p['source_url'] }}" target="_blank" rel="noopener nofollow">View official notice ↗</a>
+      {% endif %}
+      <p class="meta" style="margin:12px 0 0">Share this page with friends who are preparing.</p>
+    </div>
+    {% if links %}
+    <div class="card">
+      <h2>Useful links</h2>
+      <ul>
+        {% for l in links %}
+        <li><a href="{{ l.url }}" target="_blank" rel="noopener nofollow">{{ l.label or l.url }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </aside>
 </div>
-{% endif %}
 
-{% if details and details.links %}
-<div class="card">
-  <strong>Useful links</strong>
-  <ul style="margin:8px 0 0; padding-left:18px">
-  {% for l in details.links %}
-    <li><a href="{{ l.url }}" target="_blank" rel="noopener nofollow">{{ l.label or l.url }}</a></li>
-  {% endfor %}
-  </ul>
-</div>
-{% endif %}
-
-{% if not details or (not details.fields and not details.links) %}
-<div class="card"><p class="meta">Full details have not been loaded for this post yet.</p></div>
-{% endif %}
-
-{% if p['source_url'] %}
-<p><a class="btn" href="{{ p['source_url'] }}" target="_blank" rel="noopener nofollow">View original notice</a></p>
-{% endif %}
-<p class="meta">Added {{ p['created_at'][:10] }}</p>
 <div class="notice">Verify dates, fees and eligibility on the official notice before applying.</div>
 {% endblock %}
